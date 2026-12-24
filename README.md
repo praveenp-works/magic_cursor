@@ -9,7 +9,9 @@ Circle anything on your Windows 11 screen and ask Gemini about it, in any app, w
 
 **Download:** [MagicCursor.exe](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe)
 
-**Latest version:** v79 · Updated December 23, 2026
+**Latest version:** v80 · Updated December 23, 2026
+
+**Update not working?** [Download the latest MagicCursor.exe here](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe) and double-click it. It replaces the old version and keeps your settings and chats.
 
 ## What it does
 
@@ -39,7 +41,7 @@ Then drag a box around anything and type your question.
 ## Good to know
 
 - **Starts with Windows.** Turn this off in the gear menu, or in Windows **Settings > Apps > Startup**.
-- **Updates itself.** It checks for a new version every 6 hours and installs it when the chat is closed. You can also tap the gear and choose **Check for updates**.
+- **Updates itself.** It checks for a new version every 6 hours and installs it when the chat is closed. You can also tap the gear and choose **Check for updates**: it shows the download progress, restarts by itself, and tells you plainly if anything goes wrong.
 - **Your key stays on your PC.** Screenshots you select are sent to Google Gemini only to answer your question.
 - **To quit:** open it, tap the gear, then tap **Quit**.
 - Making images may need billing turned on for your Gemini key.
