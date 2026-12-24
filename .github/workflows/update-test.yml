@@ -1,0 +1,200 @@
+name: Update test (Windows, end to end)
+# mode=test: build the candidate + an "older" copy, put the candidate on the test-v80
+#   PRE-release (never "latest", so users never see it) and click "Check for updates" on a
+#   real Windows desktop. Also lets the real v78/v79 .exe files update themselves.
+# mode=publish: release the exact tested candidate as vNN (latest) and remove test-v80.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: test or publish
+        required: true
+        default: test
+      p1:
+        description: part 1
+        required: false
+        default: ""
+      p2:
+        description: part 2
+        required: false
+        default: ""
+      sha:
+        description: (publish) sha256 of the tested candidate
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    if: ${{ inputs.mode == 'test' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unpack
+        shell: python
+        env:
+          P1: ${{ inputs.p1 }}
+          P2: ${{ inputs.p2 }}
+        run: |
+          import os, base64, lzma, re
+          src = lzma.decompress(base64.b64decode(os.environ["P1"] + os.environ["P2"]))
+          open("magic_cursor.pyw", "wb").write(src)
+          v = int(re.search(rb"^VERSION\s*=\s*(\d+)", src, re.M).group(1))
+          old = re.sub(rb"^VERSION\s*=\s*\d+", b"VERSION = %d" % (v - 1), src, count=1, flags=re.M)
+          os.makedirs("old", exist_ok=True)
+          open("old/magic_cursor.pyw", "wb").write(old)
+          open(os.environ["GITHUB_ENV"], "a").write("V=%d\nVOLD=%d\n" % (v, v - 1))
+          print("candidate", v, "older copy", v - 1)
+      - name: Scroll self-test
+        shell: python
+        run: |
+          import ast, math, ctypes
+          src = open("magic_cursor.pyw", encoding="utf-8").read()
+          want = {"WHEEL_DELTA", "WHEEL_PAGESCROLL", "ScrollMath", "_scroll_selftest", "wheel_lines"}
+          keep = [n for n in ast.parse(src).body
+                  if (getattr(n, "name", None) or (isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None))) in want]
+          g = {"math": math, "ctypes": ctypes}
+          exec(compile(ast.Module(body=keep, type_ignores=[]), "scroll", "exec"), g)
+          assert g["_scroll_selftest"]() is True
+          print("scroll self-test passed")
+      - name: Install tools
+        run: python -m pip install -U pyinstaller google-genai mss pillow keyboard vosk sounddevice
+      - name: Build candidate and older copy
+        shell: bash
+        run: |
+          python -m PyInstaller --version
+          COMMON="--onefile --noconsole --name MagicCursor --icon MagicCursor.ico --collect-all vosk --collect-all sounddevice --collect-all _sounddevice_data"
+          python -m PyInstaller $COMMON --distpath dist magic_cursor.pyw
+          rm -rf build MagicCursor.spec
+          python -m PyInstaller $COMMON --distpath dist_old --workpath build_old old/magic_cursor.pyw
+          rm -rf magic_cursor.pyw old build build_old MagicCursor.spec
+          mkdir -p cand
+          cp dist/MagicCursor.exe cand/MagicCursor-v$V.exe
+          cp dist_old/MagicCursor.exe cand/MagicCursor-v${VOLD}test.exe
+          ls -l cand; sha256sum cand/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidates
+          path: cand/
+      - name: Put the candidate on the test-v80 pre-release (not latest)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test-v$V --yes --cleanup-tag || true
+          cp cand/MagicCursor-v$V.exe MagicCursor.exe
+          gh release create test-v$V MagicCursor.exe --prerelease --latest=false --title "Update test v$V (not for users)" --notes "Automated Windows update test. Download the app from the latest release instead."
+          gh release view test-v$V --json isPrerelease,tagName,assets
+          gh api repos/${{ github.repository }}/releases/latest --jq .tag_name
+
+  test-new:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Screen 1920x1080
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution: $_" }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyautogui mss pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidates
+          path: cand
+      - name: Real v79 (for the "old copy opened by hand" check)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v79 -p MagicCursor.exe -D real79
+      - name: Click "Check for updates" and watch it update
+        shell: bash
+        run: |
+          cd .github/update-test
+          python new_flow.py "$GITHUB_WORKSPACE/cand/MagicCursor-v79test.exe" "$GITHUB_WORKSPACE/cand/MagicCursor-v80.exe" "$GITHUB_WORKSPACE/real79/MagicCursor.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-new-flow
+          path: .github/update-test/evidence/
+
+  test-old:
+    needs: build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {old: v78, target: v79, proxy: "0"}
+          - {old: v79, target: v80, proxy: "1"}
+          - {old: v78, target: v80, proxy: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install mss pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidates
+          path: cand
+      - name: Real released exe files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v78 -p MagicCursor.exe -D r78
+          gh release download v79 -p MagicCursor.exe -D r79
+      - name: Proxy that points releases/latest at test-v80 (this PC only)
+        if: ${{ matrix.proxy == '1' }}
+        shell: pwsh
+        run: |
+          python -m pip install mitmproxy
+          $mitm = Join-Path (Split-Path (Get-Command python).Source) "Scripts\mitmdump.exe"
+          Start-Process -FilePath $mitm -ArgumentList "-s", ".github/update-test/redirect_latest.py", "--listen-port", "8080" -RedirectStandardOutput mitm.log -RedirectStandardError mitm.err
+          $ca = "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $ca); $i++) { Start-Sleep 1 }
+          certutil -addstore -f Root $ca
+      - name: Let the real ${{ matrix.old }} update itself
+        shell: bash
+        run: |
+          cd .github/update-test
+          if [ "${{ matrix.target }}" = "v80" ]; then T="$GITHUB_WORKSPACE/cand/MagicCursor-v80.exe"; else T="$GITHUB_WORKSPACE/r79/MagicCursor.exe"; fi
+          O="$GITHUB_WORKSPACE/r${{ matrix.old }}/MagicCursor.exe"; O="${O/rv/r}"
+          python old_flow.py "$O" ${{ matrix.target }} "$T" ${{ matrix.proxy }} ${{ matrix.old }} "v78=$GITHUB_WORKSPACE/r78/MagicCursor.exe" "v79=$GITHUB_WORKSPACE/r79/MagicCursor.exe" "v80=$GITHUB_WORKSPACE/cand/MagicCursor-v80.exe"
+      - name: Proxy log
+        if: ${{ always() && matrix.proxy == '1' }}
+        shell: bash
+        run: grep -a -i -E "REDIRECTED|magic_cursor|release-assets" mitm.log | head -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-old-${{ matrix.old }}-to-${{ matrix.target }}
+          path: .github/update-test/evidence/
+
+  publish:
+    if: ${{ inputs.mode == 'publish' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release the tested candidate as latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ inputs.sha }}
+          R: ${{ github.repository }}
+        run: |
+          set -e
+          TAG=$(gh release list -R $R --limit 50 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease and (.tagName|startswith("test-v")))][0].tagName')
+          V=${TAG#test-v}
+          gh release download $TAG -R $R -p MagicCursor.exe -D out
+          GOT=$(sha256sum out/MagicCursor.exe | cut -d' ' -f1)
+          echo "candidate $TAG sha $GOT"
+          [ "$GOT" = "$WANT" ] || { echo "sha mismatch"; exit 1; }
+          gh release delete v$V -R $R --yes --cleanup-tag || true
+          gh release create v$V out/MagicCursor.exe -R $R --latest --title "Magic Cursor v$V" --notes "Magic Cursor for Windows 11, version $V. Created by Yathin Pedamallu. Fixes the in-app \"Check for updates\" button: it now shows progress and clear messages, installs safely and restarts by itself."
+          gh release delete $TAG -R $R --yes --cleanup-tag
+          gh api repos/$R/releases/latest --jq '.tag_name + " " + (.assets[0].name) + " " + (.assets[0].size|tostring)'
