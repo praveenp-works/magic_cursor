@@ -21,6 +21,18 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name, detail)
 
 
+if PROXY:   # local proxy that answers "releases/latest" with the test-v80 pre-release
+    import socket, subprocess
+    mitm = os.path.join(os.path.dirname(sys.executable), "Scripts", "mitmdump.exe")
+    subprocess.Popen([mitm, "-s", os.path.abspath("redirect_latest.py"), "--listen-port", "8080"],
+                     stdout=open(os.path.join(OUT, "mitm.log"), "w"), stderr=subprocess.STDOUT)
+    def up():
+        try:
+            socket.create_connection(("127.0.0.1", 8080), 1).close()
+            return True
+        except OSError:
+            return False
+    print("proxy up:", wait_for(up, 60, 1))
 reset_state({"theme": "dark", "read_aloud": False, "autostart": True, "widget": True, "voice_off": True})
 dl = os.path.join(DL, "MagicCursor.exe")
 shutil.copy(OLD, dl)

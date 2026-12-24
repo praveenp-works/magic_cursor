@@ -150,15 +150,16 @@ jobs:
         run: |
           gh release download v78 -p MagicCursor.exe -D r78
           gh release download v79 -p MagicCursor.exe -D r79
-      - name: Proxy that points releases/latest at test-v80 (this PC only)
+      - name: Trust the local test proxy (this runner only)
         if: ${{ matrix.proxy == '1' }}
         shell: pwsh
         run: |
           python -m pip install mitmproxy
           $mitm = Join-Path (Split-Path (Get-Command python).Source) "Scripts\mitmdump.exe"
-          Start-Process -FilePath $mitm -ArgumentList "-s", ".github/update-test/redirect_latest.py", "--listen-port", "8080" -RedirectStandardOutput mitm.log -RedirectStandardError mitm.err
+          $p = Start-Process -FilePath $mitm -ArgumentList "--listen-port", "8081" -PassThru
           $ca = "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
           for ($i = 0; $i -lt 60 -and -not (Test-Path $ca); $i++) { Start-Sleep 1 }
+          Stop-Process -Id $p.Id -Force
           certutil -addstore -f Root $ca
       - name: Let the real ${{ matrix.old }} update itself
         shell: bash
@@ -167,10 +168,6 @@ jobs:
           if [ "${{ matrix.target }}" = "v80" ]; then T="$GITHUB_WORKSPACE/cand/MagicCursor-v80.exe"; else T="$GITHUB_WORKSPACE/r79/MagicCursor.exe"; fi
           O="$GITHUB_WORKSPACE/r${{ matrix.old }}/MagicCursor.exe"; O="${O/rv/r}"
           python old_flow.py "$O" ${{ matrix.target }} "$T" ${{ matrix.proxy }} ${{ matrix.old }} "v78=$GITHUB_WORKSPACE/r78/MagicCursor.exe" "v79=$GITHUB_WORKSPACE/r79/MagicCursor.exe" "v80=$GITHUB_WORKSPACE/cand/MagicCursor-v80.exe"
-      - name: Proxy log
-        if: ${{ always() && matrix.proxy == '1' }}
-        shell: bash
-        run: grep -a -i -E "REDIRECTED|magic_cursor|release-assets" mitm.log | head -40 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -101,12 +101,13 @@ def reset_state(settings):
             os.remove(p)
         except Exception:
             pass
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
+    # a real PC always has the Run key; a fresh CI runner may not
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
                             winreg.KEY_SET_VALUE) as k:
+        try:
             winreg.DeleteValue(k, "Magic Pointer")
-    except Exception:
-        pass
+        except Exception:
+            pass
     with open(SETTINGS, "w") as f:
         json.dump(settings, f)
 
