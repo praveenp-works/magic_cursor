@@ -55,6 +55,26 @@ jobs:
           v = re.search(rb"^VERSION\s*=\s*(\d+)", src, re.M).group(1).decode()
           open(os.environ["GITHUB_ENV"], "a").write("V=" + v + "\n")
           print("version", v)
+      - name: Scroll self-test
+        shell: python
+        run: |
+          import ast, math, ctypes
+          src = open("magic_cursor.pyw", encoding="utf-8").read()
+          want = {"WHEEL_DELTA", "WHEEL_PAGESCROLL", "ScrollMath", "_scroll_selftest", "wheel_lines"}
+          keep = []
+          for n in ast.parse(src).body:
+              name = getattr(n, "name", None)
+              if name is None and isinstance(n, ast.Assign):
+                  name = getattr(n.targets[0], "id", None)
+              if name in want:
+                  keep.append(n)
+          if not any(getattr(n, "name", "") == "_scroll_selftest" for n in keep):
+              print("no scroll self-test in this version; skipped")
+          else:
+              g = {"math": math, "ctypes": ctypes}
+              exec(compile(ast.Module(body=keep, type_ignores=[]), "scroll", "exec"), g)
+              assert g["_scroll_selftest"]() is True
+              print("scroll self-test passed; Windows lines per scroll here:", g["wheel_lines"]())
       - name: Install tools
         run: python -m pip install -U pyinstaller google-genai mss pillow keyboard vosk sounddevice
       - name: Build exe
