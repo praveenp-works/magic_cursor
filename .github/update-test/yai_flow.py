@@ -1,0 +1,68 @@
+"""v81 smoke test on a real Windows runner: a fresh PC with NO Gemini key starts Magic Cursor,
+asks a question, and Yathin AI answers (screenshots in evidence/)."""
+import os, sys, time
+import pyautogui
+from common import *
+
+pyautogui.FAILSAFE = False
+EXE = sys.argv[1]
+SHAS[sha(EXE)] = "candidate"
+for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+    os.environ.pop(k, None)
+try:
+    os.remove(os.path.join(HOME, ".magic_pointer_key"))
+except Exception:
+    pass
+keeper, fails = LogKeeper("yai"), []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name, detail)
+    if not ok:
+        fails.append(name)
+
+
+def pos(name, after, t=25):
+    def f():
+        m = re.findall(r"TESTPOS %s (-?\d+) (-?\d+)" % name, keeper.poll()[after:])
+        return (int(m[-1][0]), int(m[-1][1])) if m else None
+    return wait_for(f, t, 0.5)
+
+
+reset_state({"theme": "light", "read_aloud": False, "autostart": False, "widget": True, "voice_off": True})
+start(EXE, {"MAGIC_CURSOR_TEST": "1"})
+check("starts with no Gemini key (no key prompt)", wait_for(lambda: "Magic Pointer is running" in keeper.poll(), 180, keeper=keeper))
+time.sleep(5)
+sw, sh = pyautogui.size()
+gear = None
+for attempt in range(3):
+    mark = len(keeper.poll())
+    pyautogui.hotkey("ctrl", "shift", "space")
+    time.sleep(3)
+    pyautogui.click(sw // 2, sh // 2)              # a click picks the whole screen
+    gear = pos("gear", mark)
+    if gear:
+        break
+    pyautogui.press("esc")
+    time.sleep(2)
+check("panel opened", gear, str(gear))
+time.sleep(2)
+snap("1_panel")
+pyautogui.write("What is 12 times 12? Reply with just the number.", interval=0.03)
+pyautogui.press("enter")
+for i, w in enumerate((8, 15, 25)):
+    time.sleep(w)
+    snap("2_answer_%d" % i)
+log = keeper.poll()
+check("no Yathin AI connection error", "Yathin AI unreachable" not in log, log[-800:])
+check("no crash in log", "Traceback" not in log, log[-800:])
+if gear:
+    mark = len(keeper.poll())
+    pyautogui.click(*gear)
+    check("gear menu opened", pos("update", mark), "")
+    time.sleep(1.5)
+    snap("3_settings")
+check("still running", procs(), str(running_versions()))
+keeper.save()
+kill_all()
+sys.exit(1 if fails else 0)

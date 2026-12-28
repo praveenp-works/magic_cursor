@@ -1,0 +1,35 @@
+name: Yathin AI smoke test (Windows)
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release tag to test (e.g. v81)
+        required: true
+        default: v81
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Screen 1920x1080
+        shell: pwsh
+        run: try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution: $_" }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyautogui mss pillow
+      - name: Download release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download ${{ inputs.tag }} -p MagicCursor.exe -D rel
+      - name: No key, ask a question, Yathin AI answers
+        shell: bash
+        run: cd .github/update-test && python yai_flow.py "$GITHUB_WORKSPACE/rel/MagicCursor.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-yai-smoke
+          path: .github/update-test/evidence/
