@@ -37,7 +37,13 @@ sw, sh = pyautogui.size()
 gear = None
 for attempt in range(3):
     mark = len(keeper.poll())
-    pyautogui.hotkey("ctrl", "shift", "space")
+    if attempt == 0:
+        pyautogui.hotkey("ctrl", "shift", "space")
+    else:
+        w = pos("widget", 0)
+        print("widget at", w)
+        if w:
+            pyautogui.click(*w)
     time.sleep(3)
     pyautogui.click(sw // 2, sh // 2)              # a click picks the whole screen
     gear = pos("gear", mark)
