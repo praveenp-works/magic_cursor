@@ -5,7 +5,7 @@ on:
       tag:
         description: release tag to test (e.g. v82)
         required: true
-        default: v82
+        default: v83
 permissions:
   contents: read
 jobs:

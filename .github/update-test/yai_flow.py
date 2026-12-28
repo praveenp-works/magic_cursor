@@ -1,6 +1,6 @@
 """v81 smoke test on a real Windows runner: a fresh PC with NO Gemini key starts Magic Cursor,
 asks a question, and Yathin AI answers (screenshots in evidence/)."""
-import os, sys, time
+import json, os, sys, time
 import pyautogui
 from common import *
 
@@ -67,6 +67,45 @@ for i, w in enumerate((8, 15, 25)):
 log = keeper.poll()
 check("no Yathin AI connection error", "Yathin AI unreachable" not in log, log[-800:])
 check("no crash in log", "Traceback" not in log, log[-800:])
+
+
+def engine():
+    try:
+        return json.load(open(SETTINGS)).get("engine", "yathin")
+    except Exception:
+        return "?"
+
+
+def click_pos(name, mark, t=20):
+    p = pos(name, mark, t)
+    check("found " + name, p, str(p))
+    if p:
+        pyautogui.click(*p)
+    time.sleep(2.5)
+    return p
+
+
+# v83: the AI picker in the header (Yathin AI | Gemini)
+mark = len(keeper.poll())
+click_pos("picker", 0)
+snap("4_picker_open")
+click_pos("pick_gemini", mark)                 # no key yet: asks for it inline
+snap("5_gemini_asks_key")
+mark = len(keeper.poll())
+if click_pos("keyentry", mark):
+    pyautogui.write("AIzaSmokeTestNotARealKey", interval=0.02)
+    pyautogui.press("enter")
+    time.sleep(3)
+check("Gemini picked and remembered", engine() == "gemini", engine())
+snap("6_gemini_header")
+mark = len(keeper.poll())
+click_pos("picker", mark)
+snap("7_picker_gemini_on")
+click_pos("pick_yathin", mark)
+check("Yathin AI picked again", engine() == "yathin", engine())
+snap("8_yathin_header")
+log = keeper.poll()
+check("no crash after picking", "Traceback" not in log, log[-800:])
 pyautogui.press("esc")                         # close; open a fresh panel for the gear menu
 time.sleep(3)
 gear2 = open_panel()
