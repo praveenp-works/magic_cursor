@@ -13,7 +13,7 @@ Circle anything on your Windows 11 screen and ask Yathin AI about it, in any app
 
 **Download:** [MagicCursor.exe](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe)
 
-**Latest version:** v81 · Updated December 28, 2026 · Yathin AI built in
+**Latest version:** v82 · Updated December 28, 2026 · Yathin AI built in
 
 **Update not working?** [Download the latest MagicCursor.exe here](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe) and double-click it. It replaces the old version and keeps your settings and chats.
 
