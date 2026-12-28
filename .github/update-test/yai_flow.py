@@ -85,23 +85,30 @@ def click_pos(name, mark, t=20):
     return p
 
 
-# v83: the AI picker in the header (Yathin AI | Gemini)
+# v83: the AI picker in the header (Yathin AI | Gemini), in a fresh panel so the positions are current.
+# Each mark is taken BEFORE the click that makes the app report new positions.
+pyautogui.press("esc")
+time.sleep(3)
 mark = len(keeper.poll())
-click_pos("picker", 0)
+open_panel()
+time.sleep(1.5)
+m1 = len(keeper.poll())
+click_pos("picker", mark)
 snap("4_picker_open")
-click_pos("pick_gemini", mark)                 # no key yet: asks for it inline
+m2 = len(keeper.poll())
+click_pos("pick_gemini", m1)                   # no key yet: asks for it inline
 snap("5_gemini_asks_key")
-mark = len(keeper.poll())
-if click_pos("keyentry", mark):
+m3 = len(keeper.poll())
+if click_pos("keyentry", m2):
     pyautogui.write("AIzaSmokeTestNotARealKey", interval=0.02)
     pyautogui.press("enter")
     time.sleep(3)
 check("Gemini picked and remembered", engine() == "gemini", engine())
 snap("6_gemini_header")
-mark = len(keeper.poll())
-click_pos("picker", mark)
+m4 = len(keeper.poll())
+click_pos("picker", m3)
 snap("7_picker_gemini_on")
-click_pos("pick_yathin", mark)
+click_pos("pick_yathin", m4)
 check("Yathin AI picked again", engine() == "yathin", engine())
 snap("8_yathin_header")
 log = keeper.poll()
