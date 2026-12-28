@@ -13,7 +13,7 @@ Circle anything on your Windows 11 screen and ask Yathin AI about it, in any app
 
 **Download:** [MagicCursor.exe](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe)
 
-**Latest version:** v82 · Updated December 28, 2026 · Yathin AI built in
+**Latest version:** v83 · Updated December 28, 2026 · AI picker: Yathin AI or Gemini
 
 **Update not working?** [Download the latest MagicCursor.exe here](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe) and double-click it. It replaces the old version and keeps your settings and chats.
 
@@ -31,7 +31,7 @@ Circle anything on your Windows 11 screen and ask Yathin AI about it, in any app
 1. **Download [MagicCursor.exe](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe)** and double-click it.
    No Python or other setup needed.
    If Windows shows **"Windows protected your PC"**, click **More info**, then **Run anyway**.
-2. Just ask: Yathin AI answers with no key. Optional: use your own **Gemini API key** (gear menu > AI > My Gemini key, free at https://aistudio.google.com/apikey); it's also the backup if Yathin AI can't be reached.
+2. Just ask: Yathin AI answers with no key. Optional: use your own **Gemini API key** (pick **Gemini** in the AI picker at the top of the panel, free key at https://aistudio.google.com/apikey); it's also the backup if Yathin AI can't be reached.
 
 ## How to open it
 
