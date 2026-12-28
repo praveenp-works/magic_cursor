@@ -34,23 +34,28 @@ start(EXE, {"MAGIC_CURSOR_TEST": "1"})
 check("starts with no Gemini key (no key prompt)", wait_for(lambda: "Magic Pointer is running" in keeper.poll(), 180, keeper=keeper))
 time.sleep(5)
 sw, sh = pyautogui.size()
-gear = None
-for attempt in range(3):
-    mark = len(keeper.poll())
-    if attempt == 0:
-        pyautogui.hotkey("ctrl", "shift", "space")
-    else:
-        w = pos("widget", 0)
-        print("widget at", w)
-        if w:
-            pyautogui.click(*w)
-    time.sleep(3)
-    pyautogui.click(sw // 2, sh // 2)              # a click picks the whole screen
-    gear = pos("gear", mark)
-    if gear:
-        break
-    pyautogui.press("esc")
-    time.sleep(2)
+
+
+def open_panel():
+    for attempt in range(3):
+        mark = len(keeper.poll())
+        if attempt == 0:
+            pyautogui.hotkey("ctrl", "shift", "space")
+        else:
+            w = pos("widget", 0)
+            print("widget at", w)
+            if w:
+                pyautogui.click(*w)
+        time.sleep(3)
+        pyautogui.click(sw // 2, sh // 2)          # a click picks the whole screen
+        g = pos("gear", mark)
+        if g:
+            return g
+        pyautogui.press("esc")
+        time.sleep(2)
+
+
+gear = open_panel()
 check("panel opened", gear, str(gear))
 time.sleep(2)
 snap("1_panel")
@@ -62,12 +67,16 @@ for i, w in enumerate((8, 15, 25)):
 log = keeper.poll()
 check("no Yathin AI connection error", "Yathin AI unreachable" not in log, log[-800:])
 check("no crash in log", "Traceback" not in log, log[-800:])
-if gear:
+pyautogui.press("esc")                         # close; open a fresh panel for the gear menu
+time.sleep(3)
+gear2 = open_panel()
+if gear2:
+    time.sleep(1.5)
     mark = len(keeper.poll())
-    pyautogui.click(*gear)
+    pyautogui.click(*gear2)
     check("gear menu opened", pos("update", mark), "")
     time.sleep(1.5)
-    snap("3_settings")
+snap("3_settings")
 check("still running", procs(), str(running_versions()))
 keeper.save()
 kill_all()

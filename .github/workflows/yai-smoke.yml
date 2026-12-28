@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: release tag to test (e.g. v81)
+        description: release tag to test (e.g. v82)
         required: true
-        default: v81
+        default: v82
 permissions:
   contents: read
 jobs:
