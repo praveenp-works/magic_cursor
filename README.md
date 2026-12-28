@@ -1,6 +1,10 @@
 # Magic Cursor for Windows 11
 
-**Created by Yathin Pedamallu**
+**Created by Yathin Pedamallu, a 10-year-old developer**
+
+**Try it:** [yathinlooops.pages.dev/magiccursor](https://yathinlooops.pages.dev/magiccursor/)
+
+[![Magic Cursor page](https://yathinlooops.pages.dev/hub-img/magiccursor.webp)](https://yathinlooops.pages.dev/magiccursor/)
 
 
 **Watch what it does:** [Magic Cursor video](https://www.youtube.com/watch?v=YV_6v9oF0uc)
@@ -48,6 +52,6 @@ Then drag a box around anything and type your question.
 
 ---
 
-Created by **Yathin Pedamallu**. Magic Cursor is an independent project and is not made by Google or Microsoft.
+Created by **Yathin Pedamallu**, a 10-year-old developer, as part of [Yathin Looops](https://yathinlooops.pages.dev/). Magic Cursor is an independent project and is not made by Google or Microsoft.
 
 Contact: praveenmarketing26@gmail.com
