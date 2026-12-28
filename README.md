@@ -54,4 +54,8 @@ Then drag a box around anything and type your question.
 
 Created by **Yathin Pedamallu**, a 10-year-old developer, as part of [Yathin Looops](https://yathinlooops.pages.dev/). Magic Cursor is an independent project and is not made by Google or Microsoft.
 
+## License
+
+[MIT](LICENSE), Copyright (c) 2026 Yathin Pedamallu. Privacy: https://yathinlooops.pages.dev/magiccursor/privacy
+
 Contact: praveenmarketing26@gmail.com
