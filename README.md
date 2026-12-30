@@ -13,7 +13,7 @@ Circle anything on your Windows 11 screen and ask Yathin AI about it, in any app
 
 **Download:** [MagicCursor.exe](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe)
 
-**Latest version:** v83 · Updated December 28, 2026 · AI picker: Yathin AI or Gemini
+**Latest version:** v84 · Updated December 29, 2026 · Gemini asks for your key instead of closing; Yathin AI glow in its own colors
 
 **Update not working?** [Download the latest MagicCursor.exe here](https://github.com/praveenp-works/magic_cursor/releases/latest/download/MagicCursor.exe) and double-click it. It replaces the old version and keeps your settings and chats.
 
