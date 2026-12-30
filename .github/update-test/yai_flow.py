@@ -42,7 +42,9 @@ def open_panel():
         if attempt == 0:
             pyautogui.hotkey("ctrl", "shift", "space")
         else:
-            w = pos("widget", 0)
+            ws = [(int(a), int(b)) for a, b in re.findall(r"TESTPOS widget (-?\d+) (-?\d+)", keeper.poll())]
+            ws = [p for p in ws if p[0] > 60 or p[1] > 60] or ws   # a rebuilt widget first reports (23, 23)
+            w = ws[-1] if ws else None
             print("widget at", w)
             if w:
                 pyautogui.click(*w)

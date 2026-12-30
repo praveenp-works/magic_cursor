@@ -5,7 +5,7 @@ on:
       tag:
         description: release tag to test (e.g. v82)
         required: true
-        default: v83
+        default: v84
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download ${{ inputs.tag }} -p MagicCursor.exe -D rel
-      - name: No key, ask a question, Yathin AI answers
+      - name: No key, ask a question, Yathin AI answers; Gemini with a bad or no key asks for a key
         shell: bash
         run: cd .github/update-test && python yai_flow.py "$GITHUB_WORKSPACE/rel/MagicCursor.exe"
       - uses: actions/upload-artifact@v4
