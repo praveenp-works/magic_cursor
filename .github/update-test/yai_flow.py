@@ -113,6 +113,44 @@ check("Yathin AI picked again", engine() == "yathin", engine())
 snap("8_yathin_header")
 log = keeper.poll()
 check("no crash after picking", "Traceback" not in log, log[-800:])
+
+
+def gemini_chat(tag, q):
+    """v84: chat with Gemini picked; the app must stay open and ask for a key (inline) instead of crashing."""
+    pyautogui.press("esc")
+    time.sleep(3)
+    mark = len(keeper.poll())
+    g = open_panel()
+    check(tag + ": panel opened", g, str(g))
+    time.sleep(1.5)
+    mark = len(keeper.poll())
+    pyautogui.write(q, interval=0.03)
+    pyautogui.press("enter")
+    time.sleep(12)
+    snap("9_" + tag)
+    check(tag + ": key prompt shown", pos("keyentry", mark, 30), "")
+    check(tag + ": still running", procs(), str(running_versions()))
+    log = keeper.poll()[mark:]
+    check(tag + ": no crash in log", "Traceback" not in log, log[-800:])
+
+
+# Gemini with a bad key (the fake one saved above): friendly error + key prompt, still running.
+mark = len(keeper.poll())
+pyautogui.press("esc")
+time.sleep(3)
+open_panel()
+time.sleep(1.5)
+m1 = len(keeper.poll())
+click_pos("picker", mark)
+click_pos("pick_gemini", m1)
+check("Gemini picked (saved key)", engine() == "gemini", engine())
+gemini_chat("gemini_bad_key", "What is 3 plus 4?")
+# Gemini picked but no key at all: the key prompt, still running.
+try:
+    os.remove(os.path.join(HOME, ".magic_pointer_key"))
+except Exception as ex:
+    print("remove key:", ex)
+gemini_chat("gemini_no_key", "What is 5 plus 6?")
 pyautogui.press("esc")                         # close; open a fresh panel for the gear menu
 time.sleep(3)
 gear2 = open_panel()
